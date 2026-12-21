@@ -1,21 +1,38 @@
-// Called from onclick="openTab(...)" attributes in index.html; ESLint's
-// single-file analysis can't see that cross-file usage in this non-module
-// codebase.
+/* ! filters-tab.js | Project ACTS | github.com/project-acts */
+
+// The tab strip is rebuilt from the Data Choice Set file on every upload
+// (events/upload.js), so clicks are handled by delegation on the strip
+// rather than by onclick attributes on each button.
+
 /**
- * Switches the active filters tab.
- * @param {Event} evt - The click event that triggered the tab switch.
- * @param {string} tabName - The id of the tab content element to show.
+ * Shows one tab panel of the Filters & Map Layers card and marks its button.
+ * @param {string} tabId - The id of the .tabcontent element to show.
  */
-function openTab(evt, tabName) { // eslint-disable-line no-unused-vars
-  let i;
-  const tabcontent = document.getElementsByClassName('tabcontent');
-  for (i = 0; i < tabcontent.length; i++) {
-    tabcontent[i].style.display = 'none';
+function activateFilterTab(tabId) {
+  const strip = document.getElementById('acts-filter-tabs');
+  if (!strip || !document.getElementById(tabId)) {
+    return;
   }
-  const tablinks = document.getElementsByClassName('tablinks');
-  for (i = 0; i < tablinks.length; i++) {
-    tablinks[i].className = tablinks[i].className.replace(' active', '');
+  for (const panel of document.querySelectorAll(
+      '#acts-filters-container .tabcontent')) {
+    panel.classList.toggle('is-active', panel.id === tabId);
   }
-  document.getElementById(tabName).style.display = 'block';
-  evt.currentTarget.className += ' active';
+  for (const button of strip.querySelectorAll('.tablinks')) {
+    const isActive = button.dataset.tab === tabId;
+    button.classList.toggle('active', isActive);
+    button.setAttribute('aria-selected', String(isActive));
+  }
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  const strip = document.getElementById('acts-filter-tabs');
+  if (!strip) {
+    return;
+  }
+  strip.addEventListener('click', (event) => {
+    const button = event.target.closest('.tablinks');
+    if (button && strip.contains(button)) {
+      activateFilterTab(button.dataset.tab);
+    }
+  });
+});

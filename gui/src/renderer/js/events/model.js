@@ -11,7 +11,14 @@ document.addEventListener('DOMContentLoaded', () => {
  * from the local blob directly to the server.
  */
 function runModelOnModelButtonClick() {
+  let running = false;
+
   ACTS.ui.runModelButton.on('click', async () => {
+    // A second click while the models fit would start a second run.
+    if (running) {
+      return;
+    }
+
     const surveyUrl = localStorage.getItem('SURVEY_FILE_URL');
     if (!surveyUrl) {
       ACTS.ui.statusSnackbar.labelText =
@@ -20,21 +27,21 @@ function runModelOnModelButtonClick() {
       return;
     }
 
-    // Prefer the bundled engine: it fits the models on this machine's CPU,
-    // which is several times faster than the hosted API and keeps the survey
-    // data on the user's machine. Fall back to the API if no engine shipped
-    // with this build (e.g. running from source without building it).
-    const useLocal = Boolean(window.actsEngine) &&
-        await window.actsEngine.isAvailable();
-
-    ACTS.ui.statusSnackbar.labelText = useLocal ?
-        'Running models on this computer... this takes about half a ' +
-            'minute. The Outputs page will open when it is done.' :
-        'Running models on the server... this can take a couple of ' +
-            'minutes. The Outputs page will open when it is done.';
-    ACTS.ui.statusSnackbar.open();
+    running = true;
+    const progress = startRunProgress();
+    let useLocal = false;
 
     try {
+      // Prefer the bundled engine: it fits the models on this machine's
+      // CPU, which is several times faster than the hosted API and keeps
+      // the survey data on the user's machine. Fall back to the API if no
+      // engine shipped with this build (e.g. running from source).
+      useLocal = Boolean(window.actsEngine) &&
+          await window.actsEngine.isAvailable();
+      progress.setDetail(useLocal ?
+          'Fitting on this computer. Usually about half a minute.' :
+          'Fitting on the server. This can take a couple of minutes.');
+
       const blob = await (await fetch(surveyUrl)).blob();
       const payload = useLocal ?
           await window.actsEngine.runModels(await blob.text()) :
@@ -45,15 +52,82 @@ function runModelOnModelButtonClick() {
           JSON.stringify(payload.results || {}),
       );
 
+      progress.finish('Models done. Opening the outputs…');
       window.open(ACTS.pages.OUTPUTS_PAGE_FILE);
     } catch (err) {
       console.error('Model run failed:', err);
+      progress.close();
       ACTS.ui.statusSnackbar.labelText = useLocal ?
           'Model run failed. Please check the input data and try again.' :
           'Model run failed. Check your connection and try again.';
       ACTS.ui.statusSnackbar.open();
+    } finally {
+      running = false;
     }
   });
+}
+
+/**
+ * Shows the model-run progress panel with a running clock, and turns the
+ * Run Model button into a disabled "Running..." state until the run ends.
+ * The engine reports no intermediate progress, so the bar is indeterminate
+ * and the clock is the proof that work is still going on.
+ * @return {{setDetail: Function, finish: Function, close: Function}}
+ *     Controls for the panel.
+ */
+function startRunProgress() {
+  const panel = document.getElementById('acts-run-progress');
+  const title = panel.querySelector('.acts-run-progress__title');
+  const detail = document.getElementById('acts-run-progress-detail');
+  const elapsed = document.getElementById('acts-run-progress-elapsed');
+  const button = ACTS.ui.runModelButton;
+  const label = button.find('.mdc-fab__label');
+  const icon = button.find('.mdc-fab__icon');
+  const originalLabel = label.text();
+  const originalIcon = icon.text();
+  const startedAt = Date.now();
+
+  const tick = () => {
+    const seconds = Math.floor((Date.now() - startedAt) / 1000);
+    const minutes = Math.floor(seconds / 60);
+    elapsed.textContent =
+        minutes + ':' + String(seconds % 60).padStart(2, '0');
+  };
+
+  panel.classList.remove('hidden', 'is-done');
+  title.textContent = 'Running models…';
+  detail.textContent = 'Starting…';
+  tick();
+  const timer = setInterval(tick, 1000);
+
+  button.prop('disabled', true);
+  label.text('Running…');
+  icon.text('hourglass_top');
+
+  const restoreButton = () => {
+    button.prop('disabled', false);
+    label.text(originalLabel);
+    icon.text(originalIcon);
+  };
+
+  return {
+    setDetail(text) {
+      detail.textContent = text;
+    },
+    finish(text) {
+      clearInterval(timer);
+      restoreButton();
+      panel.classList.add('is-done');
+      title.textContent = 'Done';
+      detail.textContent = text;
+      setTimeout(() => panel.classList.add('hidden'), 4000);
+    },
+    close() {
+      clearInterval(timer);
+      restoreButton();
+      panel.classList.add('hidden');
+    },
+  };
 }
 
 /**

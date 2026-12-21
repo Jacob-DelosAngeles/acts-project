@@ -177,9 +177,19 @@ main {
     min-width: 0;
 }
 
+/* The card sizes to its content up to a viewport-relative cap; only the
+   content area scrolls, and only when it has to (overflow: auto, never
+   scroll, which painted empty scrollbar gutters on every edge). */
 #acts-filters-container {
-    overflow: scroll;
-    max-height: 600px;
+    width: 380px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 81px);
+    overflow: hidden;
+    transition: width 0.2s ease-out;
+}
+
+#acts-filters-container.is-wide {
+    width: min(720px, calc(100vw - 32px));
 }
 
 #acts-filters-container.mdc-card {
@@ -287,76 +297,130 @@ body > footer {
     text-align: left;
 }
 
-.collapsible {
-    background-color: white;
-    color: black;
-    cursor: pointer;
-    padding: 18px;
-    width: 100%;
+/* Filters & Map Layers card
+   ---------------------------------------------------------------------- */
+
+.acts-filters-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: calc(100vh - 150px);
+    border-bottom: 1px solid #dbdcdd;
+}
+
+.acts-filters-header {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    border-bottom: 1px solid #ececec;
+}
+
+.acts-filters-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    padding: 12px 8px 12px 16px;
     border: none;
-    text-align: left;
-    outline: none;
-    font-size: 14px;
-    text-align: right;
+    background: none;
+    cursor: pointer;
+    color: rgb(60, 64, 67);
     font-family: Google Sans, sans-serif;
+    font-size: 14px;
     font-weight: 500;
-    text-align: center;
-}
-  
-.active, .collapsible:hover {
-    background-color: rgba(0, 0, 0, 0.025);
+    text-align: left;
 }
 
-.collapsible.active + .content {
-    padding-bottom: 18px;
-    padding-top: 18px;
+.acts-filters-toggle:hover,
+.acts-filters-iconbtn:hover {
+    background-color: rgba(0, 0, 0, 0.04);
 }
 
-.content {
-    padding: 0 18px;
-    max-height: 0;
-    overflow: scroll;
-    transition: max-height 0.2s ease-out;
+.acts-filters-title {
+    flex: 1 1 auto;
+}
+
+.acts-filters-chevron {
+    transition: transform 0.2s ease-out;
+}
+
+#acts-filters-container.is-open .acts-filters-chevron {
+    transform: rotate(180deg);
+}
+
+.acts-filters-iconbtn {
+    flex: 0 0 auto;
+    margin-right: 6px;
+    padding: 6px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    color: rgb(95, 99, 104);
+    line-height: 0;
+}
+
+.acts-filters-iconbtn .material-icons-round {
+    font-size: 18px;
+}
+
+/* Collapsed: header + play/stop only. Open: the content scrolls on its own
+   so the header and the action buttons stay in view. */
+.acts-filters-content {
+    display: none;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px 16px 16px;
     background-color: white;
-    -webkit-transition: all 0.25s ease-in-out;
-    -moz-transition: all 0.25s ease-in-out;
-    -ms-transition: all 0.25s ease-in-out;
-    -o-transition: all 0.25s ease-in-out;
-    transition: all 0.25s ease-in-out;
-    text-align: center;
+    text-align: left;
 }
 
-  /* Style the tab */
+#acts-filters-container.is-open .acts-filters-content {
+    display: block;
+}
+
+.acts-filters-hint {
+    margin: 0 0 10px;
+    color: rgb(95, 99, 104);
+    font-family: Google Sans, sans-serif;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+/* Tabs wrap onto a second line instead of scrolling sideways. */
 .tab {
-    overflow: scroll;
+    display: flex;
+    flex-wrap: wrap;
     border: 1px solid #ccc;
     background-color: #f1f1f1;
 }
 
-  /* Style the buttons inside the tab */
 .tab button {
     background-color: inherit;
-    float: left;
     border: none;
     outline: none;
     cursor: pointer;
-    padding: 14px 16px;
+    padding: 10px 14px;
     transition: 0.3s;
     font-size: 13px;
     font-family: Google Sans, sans-serif;
+    text-align: left;
 }
 
-  /* Change background color of buttons on hover */
 .tab button:hover {
     background-color: #ddd;
 }
 
-  /* Create an active/current tablink class */
 .tab button.active {
     background-color: #ccc;
 }
 
-  /* Style the tab content */
+.tab button:focus-visible {
+    outline: 2px solid #1a73e8;
+    outline-offset: -2px;
+}
+
 .tabcontent {
     display: none;
     padding: 6px 12px;
@@ -364,6 +428,135 @@ body > footer {
     border-top: none;
 }
 
-.first-tab-content {
+.tabcontent.is-active {
     display: block;
+}
+
+.tabcontent .acts-filters-empty {
+    margin: 10px 0;
+    color: rgb(95, 99, 104);
+    font-family: Google Sans, sans-serif;
+    font-size: 12px;
+}
+
+.acts-desire-lines {
+    max-height: 350px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-left: 20px;
+}
+
+.acts-desire-lines li,
+.checkbox-sub li {
+    overflow-wrap: anywhere;
+}
+
+/* Model-run progress panel
+   ---------------------------------------------------------------------- */
+
+.acts-run-progress {
+    position: fixed;
+    left: 50%;
+    bottom: 56px;
+    z-index: 9;
+    width: min(420px, calc(100vw - 32px));
+    transform: translateX(-50%);
+    overflow: hidden;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow:
+        0 5px 10px rgb(60 64 67 / 30%),
+        0 5px 15px 1px rgb(60 64 67 / 15%);
+    font-family: Google Sans, sans-serif;
+    color: rgb(60, 64, 67);
+}
+
+.acts-run-progress__row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px 12px;
+}
+
+.acts-run-progress__text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.acts-run-progress__title {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.acts-run-progress__detail {
+    margin-top: 2px;
+    font-size: 12px;
+    color: rgb(95, 99, 104);
+}
+
+.acts-run-progress__elapsed {
+    flex: 0 0 auto;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: rgb(95, 99, 104);
+}
+
+.acts-spinner {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    border: 3px solid #dbe4f0;
+    border-top-color: #00375d;
+    border-radius: 50%;
+    animation: acts-spin 0.8s linear infinite;
+}
+
+.acts-run-progress__bar {
+    position: relative;
+    height: 4px;
+    overflow: hidden;
+    background: #dbe4f0;
+}
+
+.acts-run-progress__bar span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 35%;
+    background: #00375d;
+    animation: acts-indeterminate 1.4s ease-in-out infinite;
+}
+
+.acts-run-progress.is-done .acts-spinner,
+.acts-run-progress.is-done .acts-run-progress__bar span {
+    animation: none;
+}
+
+.acts-run-progress.is-done .acts-spinner {
+    border-color: #1e8e3e;
+}
+
+.acts-run-progress.is-done .acts-run-progress__bar span {
+    left: 0;
+    width: 100%;
+    background: #1e8e3e;
+}
+
+#acts-run-model-button[disabled] {
+    opacity: 0.7;
+    cursor: progress;
+}
+
+@keyframes acts-spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes acts-indeterminate {
+    0% { left: -35%; }
+    100% { left: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .acts-spinner { animation-duration: 2.4s; }
+    .acts-run-progress__bar span { animation-duration: 3s; }
 }

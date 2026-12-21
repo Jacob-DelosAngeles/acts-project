@@ -135,6 +135,27 @@ function readFile(fileURL) {
   });
 }
 
+const CORRELATION_DECIMALS = 4;
+
+/**
+ * Rounds every numeric value in a list of records. Labels (the variable
+ * name column) and other non-numbers pass through unchanged.
+ * @param {Object[]} records - Rows as {column: value} objects.
+ * @param {number} decimals - Decimal places to keep.
+ * @return {Object[]} New records with rounded numbers.
+ */
+function roundRecordNumbers(records, decimals) {
+  const factor = Math.pow(10, decimals);
+  return records.map((record) => {
+    const rounded = {};
+    for (const [key, value] of Object.entries(record)) {
+      rounded[key] = typeof value === 'number' && Number.isFinite(value) ?
+          Math.round(value * factor) / factor : value;
+    }
+    return rounded;
+  });
+}
+
 /**
  * Converts a list of record objects (one per table row) into the row/cell
  * shape convertToSpreadsheetObject expects, using the object keys as a
@@ -209,9 +230,13 @@ async function buildOutputSheets(results) {
       if (!records || records.length === 0) {
         continue;
       }
+      // Correlations are shown to 4 decimal places; the stored results
+      // keep full precision.
+      const shown = tableKey === 'correlation' ?
+          roundRecordNumbers(records, CORRELATION_DECIMALS) : records;
       sheets.push({
         name: `${modelLabel} - ${tableLabel}`,
-        rows: convertToSpreadsheetObject(recordsToSheetRows(records)),
+        rows: convertToSpreadsheetObject(recordsToSheetRows(shown)),
       });
     }
   }

@@ -207,39 +207,37 @@
 
 </div>
 
-<!-- Animation Card -->
+<!-- Filters & Map Layers card -->
 <div id="acts-filters-container" class="mdc-card hidden">
-    <div class="mdc-card__primary-action">
-        <div class="mdc-card__ripple"></div>
+    <div class="acts-filters-body">
 
-        <button class="collapsible">Animation</button>
-        <div class="content">
+        <div class="acts-filters-header">
+            <button id="acts-filters-toggle" class="acts-filters-toggle" type="button"
+                    aria-expanded="false" aria-controls="acts-filters-content">
+                <span class="material-icons-round">tune</span>
+                <span class="acts-filters-title">Filters &amp; Map Layers</span>
+                <span class="material-icons-round acts-filters-chevron">expand_more</span>
+            </button>
+            <button id="acts-filters-size" class="acts-filters-iconbtn" type="button"
+                    title="Enlarge panel" aria-label="Enlarge panel">
+                <span class="material-icons-round">open_in_full</span>
+            </button>
+        </div>
 
-            <!-- ===TABS FOR FILTER VARIABLES=== -->
-            <div class="tab">
-                <button class="tablinks active" onclick="openTab(event, 'Socio')">Socio-Demographic</button>
-                <button class="tablinks" onclick="openTab(event, 'Travel')">Travel</button>
-                <button class="tablinks" onclick="openTab(event, 'Scenario')">Scenario</button>
-                <button class="tablinks" onclick="openTab(event, 'Mapping')">Mapping</button>
-            </div>
-            <div id="Socio" class="tabcontent first-tab-content">
-                <div class="filters-checkbox-container" id="socio-checkbox-container">
-                    <!-- Dynamic filters -->
-                </div>
-            </div>
+        <div id="acts-filters-content" class="acts-filters-content">
+            <p class="acts-filters-hint">
+                Tick values to show only the matching agents on the map, then
+                press <strong>Play</strong> to animate their trips.
+            </p>
 
-            <div id="Travel" class="tabcontent">
-                <div class="filters-checkbox-container" id="travel-checkbox-container">
-                     <!-- Dynamic filters -->
-                </div>
+            <!-- Tabs are built from the section rows of the Data Choice Set
+                 file (see buildFilterTabs in js/events/upload.js). Mapping is
+                 fixed: it holds map layers, not survey variables. -->
+            <div class="tab" id="acts-filter-tabs" role="tablist">
+                <button class="tablinks active" type="button" role="tab" data-tab="Mapping">Mapping</button>
             </div>
-
-            <div id="Scenario" class="tabcontent">
-                <div class="filters-checkbox-container" id="scenario-checkbox-container">
-                     <!-- Dynamic filters -->
-                </div>
-            </div>
-            <div id="Mapping" class="tabcontent">
+            <div id="acts-filter-panels"></div>
+            <div id="Mapping" class="tabcontent is-active">
                 <div id="test-list">
 
                 </div>
@@ -249,7 +247,7 @@
                         <li>
                             <label class="checkbox-main">Heatmap</label>
                             <ul class="checkbox-sub" id="heatmap">
-                                <li><input id="cbk-heatmap" type="checkbox" name="checkbox"/>HeatMap</label></li>
+                                <li><label><input id="cbk-heatmap" type="checkbox" name="checkbox"/> HeatMap</label></li>
                             </ul>
                         </li>
                     </ul>
@@ -257,8 +255,7 @@
                     <ul class="checkbox-main">
                         <li>
                             <label class="checkbox-main">Desire Lines</label>
-                            <ul class="checkbox-sub" id="desire_lines"
-                                style="max-height:350px; overflow:hidden; overflow-y:scroll; max-width:400px;overflow-x:scroll;">
+                            <ul class="checkbox-sub acts-desire-lines" id="desire_lines">
                             </ul>
                         </li>
                     </ul>
@@ -279,16 +276,29 @@
                     <div class="mdc-button__ripple"></div>
                     <img id="acts-animation-reset" src="img/reset.png" alt="Reset">
                 </button> -->
-            <button id="acts-animation-start" class="mdc-button mdc-card__action mdc-card__action--button">
+            <button id="acts-animation-start" class="mdc-button mdc-card__action mdc-card__action--button" title="Play animation">
                 <div class="mdc-button__ripple"></div>
                 <img id="acts-animation-play" src="img/play.png" alt="Play">
             </button>
-            <button id="acts-animation-stop" class="mdc-button mdc-card__action mdc-card__action--button">
+            <button id="acts-animation-stop" class="mdc-button mdc-card__action mdc-card__action--button" title="Stop animation">
                 <div class="mdc-button__ripple"></div>
                 <img id="acts-animation-cancel" src="img/stop.png" alt="Stop">
             </button>
         </div>
     </div>
+</div>
+
+<!-- Model-run progress. Shown by events/model.js while the models fit. -->
+<div id="acts-run-progress" class="acts-run-progress hidden" role="status" aria-live="polite">
+    <div class="acts-run-progress__row">
+        <div class="acts-spinner" aria-hidden="true"></div>
+        <div class="acts-run-progress__text">
+            <div class="acts-run-progress__title">Running models&hellip;</div>
+            <div id="acts-run-progress-detail" class="acts-run-progress__detail"></div>
+        </div>
+        <div id="acts-run-progress-elapsed" class="acts-run-progress__elapsed">0:00</div>
+    </div>
+    <div class="acts-run-progress__bar" aria-hidden="true"><span></span></div>
 </div>
 
 <main>

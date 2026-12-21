@@ -145,127 +145,186 @@ function uploadInputFileOnSubmit2() {
 
 
 /**
- * Builds the socio-demographic/travel/scenario filter checkboxes from the
- * Data Choice Set file, limited to variables present in the Survey headers.
+ * Groups the Data Choice Set rows into sections of variables.
+ *
+ * A section row has a Variable Code but no Category (e.g. "Travel
+ * Characteristics"); each one becomes a tab. A variable row has both, and
+ * the rows under it with only a Category are its choices. Variables that
+ * are not columns of the Survey Input file are dropped, and so are sections
+ * left with no variables. Codes are compared without spaces or brackets,
+ * so "MODE (FM)" matches the survey column "MODEFM"; that is also the name
+ * the filter checkbox looks agents up by (see buildVariableFilter).
+ * @param {Object[]} rows - Parsed Data Choice Set rows.
+ * @param {Set<string>} surveyHeaderSet - Survey Input column names, as
+ *     returned by cleanVariableCode.
+ * @return {{title: string, variables: {code: string, choices: string[]}[]}[]}
+ *     The sections in file order.
+ */
+function groupChoiceSetSections(rows, surveyHeaderSet) {
+  const sections = [];
+  let section = null;
+  let variable = null;
+
+  for (const row of rows) {
+    const category = (row['Category'] || '').trim();
+    const variableCode = (row['Variable Code'] || '').trim();
+
+    if (category === '') {
+      if (variableCode !== '') {
+        section = {title: variableCode, variables: []};
+        sections.push(section);
+        variable = null;
+      }
+      continue; // blank spacer row
+    }
+
+    if (variableCode !== '') {
+      if (!surveyHeaderSet.has(cleanVariableCode(variableCode))) {
+        variable = null; // not in the survey: skip it and its choices
+        continue;
+      }
+      if (!section) {
+        // Variables listed before any section row still get a tab.
+        section = {title: 'Variables', variables: []};
+        sections.push(section);
+      }
+      variable = {code: variableCode, choices: []};
+      section.variables.push(variable);
+    }
+
+    if (variable) {
+      variable.choices.push(category);
+    }
+  }
+
+  return sections.filter((s) => s.variables.length > 0);
+}
+
+/**
+ * A variable code without spaces or brackets: "ACT (FM)" -> "ACTFM".
+ * @param {string} code - A Variable Code or survey column name.
+ * @return {string} The cleaned code.
+ */
+function cleanVariableCode(code) {
+  return (code || '').replace(/[\s()]/g, '');
+}
+
+/**
+ * Renders one variable and its choice checkboxes. The checkbox names
+ * ("<code>-<index>") are what nested-checkbox.js matches agents against.
+ * @param {{code: string, choices: string[]}} variable - The variable.
+ * @return {HTMLUListElement} The variable's list element.
+ */
+function buildVariableFilter(variable) {
+  const ulMain = document.createElement('ul');
+  ulMain.classList.add('checkbox-main');
+
+  const liMain = document.createElement('li');
+  ulMain.appendChild(liMain);
+
+  const labelMain = document.createElement('label');
+  labelMain.classList.add('checkbox-main');
+  labelMain.innerText = variable.code;
+  liMain.appendChild(labelMain);
+
+  const ulSub = document.createElement('ul');
+  ulSub.classList.add('checkbox-sub');
+  liMain.appendChild(ulSub);
+
+  const cleanedVar = cleanVariableCode(variable.code);
+  variable.choices.forEach((choice, index) => {
+    const liSub = document.createElement('li');
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.classList.add('subOption');
+    input.name = cleanedVar + '-' + index;
+    label.appendChild(input);
+    label.appendChild(document.createTextNode(' ' + choice));
+    liSub.appendChild(label);
+    ulSub.appendChild(liSub);
+  });
+
+  return ulMain;
+}
+
+/**
+ * Rebuilds the filter tabs of the Filters & Map Layers card from the Data
+ * Choice Set file: one tab per section row, holding the section's variables
+ * that are also Survey Input columns. The Mapping tab is fixed and stays
+ * last. Opens the card when done.
  * @param {File} choiceFile - The uploaded Data Choice Set file.
  * @param {string[]} surveyHeaders - Column headers from the Survey Input file.
  */
 function updateChoiceSetFilters2(choiceFile, surveyHeaders) {
-  // Make lookup for faster checks
   const surveyHeaderSet = new Set(
-      (surveyHeaders || []).map((h) => (h || '').trim()),
+      (surveyHeaders || []).map(cleanVariableCode),
   );
 
   Papa.parse(choiceFile, {
     header: true,
     complete: function(choiceSet) {
-      const choiceSetData = choiceSet.data || [];
+      const sections =
+          groupChoiceSetSections(choiceSet.data || [], surveyHeaderSet);
 
-      // Containers in the Animation card
-      const socioContainer =
-          document.getElementById('socio-checkbox-container');
-      const travelContainer =
-          document.getElementById('travel-checkbox-container');
-      const scenarioContainer =
-          document.getElementById('scenario-checkbox-container');
+      const strip = document.getElementById('acts-filter-tabs');
+      const panels = document.getElementById('acts-filter-panels');
+      const mappingButton = strip.querySelector('[data-tab="Mapping"]');
 
-      // Clear previous filters
-      socioContainer.innerHTML = '';
-      travelContainer.innerHTML = '';
-      scenarioContainer.innerHTML = '';
+      // Drop the tabs built from the previous upload.
+      strip.querySelectorAll('.tablinks[data-dynamic]')
+          .forEach((button) => button.remove());
+      panels.innerHTML = '';
 
-      let elementId = ''; // which main container we are currently writing into
-      let varCode = ''; // current variable code
-      let suboptionCtr = 0; // suboption index
-      let ulSub = null; // current <ul> for suboptions
-      // whether this varCode is present in Survey headers
-      let includeCurrentVar = false;
-
-      for (const row of choiceSetData) {
-        const category = (row['Category'] || '').trim();
-        const variableCode = (row['Variable Code'] || '').trim();
-
-        // ---- Section rows: Category == '' & special Variable Code ----
-        if (category === '') {
-          if (variableCode ===
-              'Socio-Demographic & Household Characteristics') {
-            elementId = 'socio-checkbox-container';
-          } else if (variableCode === 'Travel Characteristics') {
-            elementId = 'travel-checkbox-container';
-          } else if (variableCode === 'Scenarios') {
-            elementId = 'scenario-checkbox-container';
-          }
-          continue;
-        }
-
-        // ---- Variable rows: Category != '' ----
-        if (variableCode !== '') {
-          // New variable group
-          varCode = variableCode;
-          // Only include this variable if it exists in the Survey headers
-          includeCurrentVar = surveyHeaderSet.has(varCode);
-
-          if (!includeCurrentVar) {
-            ulSub = null; // don't attach its choices
-            continue;
-          }
-
-          // default
-          const container =
-            elementId === 'travel-checkbox-container' ? travelContainer :
-            elementId === 'scenario-checkbox-container' ? scenarioContainer :
-                                                             socioContainer;
-
-          const ulMain = document.createElement('ul');
-          ulMain.classList.add('checkbox-main');
-          container.appendChild(ulMain);
-
-          const liMain = document.createElement('li');
-          ulMain.appendChild(liMain);
-
-          const labelMain = document.createElement('label');
-          labelMain.classList.add('checkbox-main');
-          labelMain.innerText = varCode;
-          liMain.appendChild(labelMain);
-
-          ulSub = document.createElement('ul');
-          ulSub.classList.add('checkbox-sub');
-          liMain.appendChild(ulSub);
-
-          suboptionCtr = 0;
-        }
-
-        // If this variable is not in the survey, skip its choices
-        if (!includeCurrentVar || !ulSub) {
-          continue;
-        }
-
-        // ---- Choice row for current variable ----
-        const liSub = document.createElement('li');
-        ulSub.appendChild(liSub);
-
-        const input = document.createElement('input');
-        input.type = 'checkbox';
-        input.classList.add('subOption');
-
-        const cleanedVar = varCode.replace(/[\s()]/g, '');
-        input.name = cleanedVar + '-' + suboptionCtr;
-        liSub.appendChild(input);
-
-        const labelSub = document.createElement('label');
-        labelSub.innerText = ' ' + category;
-        liSub.appendChild(labelSub);
-
-        suboptionCtr++;
+      if (sections.length === 0) {
+        sections.push({title: 'Filters', variables: [], empty: true});
       }
+
+      sections.forEach((section, index) => {
+        const tabId = 'acts-filter-tab-' + index;
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tablinks';
+        button.setAttribute('role', 'tab');
+        button.dataset.tab = tabId;
+        button.dataset.dynamic = 'true';
+        button.textContent = section.title;
+        strip.insertBefore(button, mappingButton);
+
+        const panel = document.createElement('div');
+        panel.id = tabId;
+        panel.className = 'tabcontent';
+        panel.setAttribute('role', 'tabpanel');
+        const container = document.createElement('div');
+        container.className = 'filters-checkbox-container';
+        panel.appendChild(container);
+        panels.appendChild(panel);
+
+        if (section.empty) {
+          const note = document.createElement('p');
+          note.className = 'acts-filters-empty';
+          note.textContent = 'No variable in the Data Choice Set file ' +
+              'matches a column of the Survey Input file, so there is ' +
+              'nothing to filter by. Check that the Variable Code column ' +
+              'uses the same names as the survey headers.';
+          container.appendChild(note);
+          return;
+        }
+        section.variables.forEach((variable) => {
+          container.appendChild(buildVariableFilter(variable));
+        });
+      });
+
+      activateFilterTab('acts-filter-tab-0');
+      setFiltersCardOpen(true);
 
       if (typeof updateCheckboxes === 'function') {
         updateCheckboxes();
       }
 
-      console.log(
-          'Animation filters updated for variables present in Survey:',
-          surveyHeaders);
+      console.log('Filter tabs built from Data Choice Set sections:',
+          sections.map((s) => s.title));
     },
 
     error: function(err) {
