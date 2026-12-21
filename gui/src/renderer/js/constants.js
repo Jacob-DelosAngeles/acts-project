@@ -17,6 +17,7 @@ ACTS.pages.HOME_PAGE_FILE = 'index.html';
 ACTS.pages.INPUTS_PAGE_FILE = 'inputs.html';
 ACTS.pages.OUTPUTS_PAGE_FILE = 'outputs.html';
 ACTS.pages.START_PAGE_FILE = 'get_start.html';
+ACTS.pages.PEDESTRIAN_PAGE_FILE = 'pedestrian.html';
 
 ACTS.store.INPUT_FILE_KEY = 'input-file';
 ACTS.store.LOCAL_FILE_KEY = 'input-data';

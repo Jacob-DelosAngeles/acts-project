@@ -5,6 +5,7 @@ const {app, BrowserWindow} = require('electron');
 const {getAssetPath, getHtmlPath} = require('./utils');
 const engine = require('./engine');
 const auth = require('./auth');
+const pedestrian = require('./pedestrian');
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (require('electron-squirrel-startup')) {
@@ -35,7 +36,12 @@ const createWindow = async () => {
     return {
       action: 'allow',
       overrideBrowserWindowOptions: {
+        // Pages opened from the map (Pedestrian Twin among them) need the
+        // same bridge as the main window.
+        ...(url.endsWith('pedestrian.html') ?
+          {width: 1440, height: 900, minWidth: 1224, minHeight: 768} : {}),
         webPreferences: {
+          preload: path.join(__dirname, 'preload.js'),
           defaultFontFamily: {
             standard: 'Roboto',
           },
@@ -83,6 +89,7 @@ app.whenReady()
       // Must be registered before any window can invoke them.
       engine.register();
       auth.register();
+      pedestrian.register();
       createWindow();
 
       app.on('activate', () => {

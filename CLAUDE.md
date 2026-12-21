@@ -24,6 +24,7 @@ acts-project/
 ├─ api/         # Flask API on Google App Engine — was acts-api-main
 ├─ gui/         # Electron desktop UI — was acts-gui-main
 ├─ backend/     # Laravel onboarding backend — was acts-get-started-backend-main
+├─ pedestrian/  # CCTV pedestrian counting: notebook + engine for the GUI's Pedestrian Twin (2026)
 ├─ archive/     # pristine original .zip deliverables (do not edit; reference only)
 ├─ UI/          # ACTS_1..5.jpg — UI reference screenshots
 └─ CLAUDE.md
@@ -146,6 +147,20 @@ npm run lint
 > no Node access, so that bridge is the only route). If no engine is present
 > it falls back to the hosted API. Build the engine in `core/` before
 > `npm run make`, or the installer ships without local compute.
+
+**Pedestrian Twin** (`gui/src/renderer/pedestrian.html`, `js/pedestrian/`,
+`src/main/pedestrian.js`, engine `pedestrian/engine/acts_pedestrian.py`):
+counts pedestrians per floor from one fixed CCTV view and shows them live on
+side-by-side floor plans. The engine runs in a separate Python with
+ultralytics/torch (not `core/`'s pinned env). Pick it with the engine button
+in the window, or set the variable before starting:
+```bash
+ACTS_PED_PYTHON=C:/path/to/venv/Scripts/python.exe npm start
+python pedestrian/engine/acts_pedestrian.py check        # stack self-test
+python pedestrian/engine/acts_pedestrian.py run cfg.json # JSON events on stdout
+```
+Runs are written to `Documents/ACTS Pedestrian/`. `npm run make` ships the
+script (extraResource), but not Python or the model weights.
 
 **acts-get-started-backend** (Laravel 11, PHP 8.2+, Composer):
 ```bash

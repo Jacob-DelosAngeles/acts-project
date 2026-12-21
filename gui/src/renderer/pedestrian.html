@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Project ACTS &#124; Pedestrian Twin</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:400,500,700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Material+Icons+Round&display=block">
+    <link rel="stylesheet" href="css/pedestrian.css">
+  </head>
+
+  <body>
+    <header class="ped-appbar">
+      <img class="ped-appbar__logo" src="img/logo.png" alt="">
+      <span class="ped-appbar__title">Project <strong>ACTS</strong></span>
+      <span class="ped-appbar__sep"></span>
+      <span class="ped-appbar__page">Pedestrian Twin</span>
+      <span id="ped-state" class="ped-state" data-state="idle">Idle</span>
+      <span class="ped-appbar__spacer"></span>
+      <button id="ped-engine" class="ped-engine" type="button" title="Engine status">
+        <span class="material-icons-round">memory</span>
+        <span id="ped-engine-label">Checking the engine…</span>
+      </button>
+    </header>
+
+    <div class="ped-shell">
+      <!-- ── Setup steps ─────────────────────────────────────────────── -->
+      <aside class="ped-side" aria-label="Setup">
+        <section class="ped-step" id="ped-step-video">
+          <h2><span class="ped-step__n">1</span>Footage</h2>
+          <button id="ped-choose-video" class="ped-btn ped-btn--outline" type="button">
+            <span class="material-icons-round">video_file</span>Choose video…
+          </button>
+          <p id="ped-video-meta" class="ped-muted">A fixed CCTV view works best. Moving or handheld footage can't be mapped onto floors.</p>
+        </section>
+
+        <section class="ped-step" id="ped-step-floors" data-locked="true">
+          <h2><span class="ped-step__n">2</span>Floors in view</h2>
+          <p class="ped-muted">How many floors can you see in this footage?</p>
+          <div id="ped-floor-count" class="ped-seg" role="radiogroup" aria-label="Number of floors"></div>
+        </section>
+
+        <section class="ped-step" id="ped-step-draw" data-locked="true">
+          <h2><span class="ped-step__n">3</span>Outline each floor</h2>
+          <p class="ped-muted">Click around the walkable floor of each level in the picture. People are placed on a floor by where their feet are, so trace the floor itself, not the shop fronts above it.</p>
+          <ol id="ped-floor-list" class="ped-floors"></ol>
+          <details class="ped-more">
+            <summary>Zones &amp; counting lines <span class="ped-muted">(optional)</span></summary>
+            <p class="ped-muted">A zone is an area to measure visits and dwell time in, such as a shop entrance. A counting line counts people crossing it in each direction, such as an escalator landing.</p>
+            <div class="ped-row">
+              <button id="ped-add-zone" class="ped-btn ped-btn--text" type="button"><span class="material-icons-round">pentagon</span>Add zone</button>
+              <button id="ped-add-line" class="ped-btn ped-btn--text" type="button"><span class="material-icons-round">horizontal_rule</span>Add counting line</button>
+            </div>
+            <ul id="ped-extra-list" class="ped-extras"></ul>
+          </details>
+        </section>
+
+        <section class="ped-step" id="ped-step-run" data-locked="true">
+          <h2><span class="ped-step__n">4</span>Monitor</h2>
+          <details class="ped-more">
+            <summary>Detection settings</summary>
+            <label class="ped-field">Detector
+              <select id="ped-model">
+                <option value="yolo26n.pt">YOLO26 nano (fastest)</option>
+                <option value="yolo26s.pt">YOLO26 small</option>
+                <option value="yolo26m.pt" selected>YOLO26 medium (balanced)</option>
+                <option value="yolo26l.pt">YOLO26 large</option>
+                <option value="rtdetr-l.pt">RT-DETR large (dense crowds)</option>
+              </select>
+            </label>
+            <label class="ped-field">Tracker
+              <select id="ped-tracker">
+                <option value="botsort.yaml" selected>BoT-SORT</option>
+                <option value="bytetrack.yaml">ByteTrack</option>
+              </select>
+            </label>
+            <label class="ped-field">Confidence threshold
+              <input id="ped-conf" type="number" min="0.05" max="0.95" step="0.05" value="0.30">
+            </label>
+            <label class="ped-field">Frames analysed per second
+              <select id="ped-stride"></select>
+            </label>
+            <label class="ped-field">Playback
+              <select id="ped-pace">
+                <option value="realtime" selected>Real time (live view)</option>
+                <option value="fast">As fast as possible</option>
+              </select>
+            </label>
+            <label class="ped-check"><input id="ped-blur" type="checkbox" checked> Blur heads in the feed and saved video</label>
+            <label class="ped-check"><input id="ped-save-video" type="checkbox" checked> Save the annotated video</label>
+          </details>
+          <button id="ped-start" class="ped-btn ped-btn--primary" type="button" disabled>
+            <span class="material-icons-round">play_arrow</span>Start monitoring
+          </button>
+          <button id="ped-stop" class="ped-btn ped-btn--danger hidden" type="button">
+            <span class="material-icons-round">stop</span>Stop
+          </button>
+          <p id="ped-start-hint" class="ped-muted">Choose a video and outline every floor to start.</p>
+        </section>
+      </aside>
+
+      <!-- ── Stage ───────────────────────────────────────────────────── -->
+      <main class="ped-main">
+        <nav class="ped-tabs" role="tablist">
+          <button class="ped-tab is-active" type="button" role="tab" data-view="setup" aria-selected="true">Setup</button>
+          <button class="ped-tab" type="button" role="tab" data-view="live" aria-selected="false">Live</button>
+          <button class="ped-tab" type="button" role="tab" data-view="results" aria-selected="false" disabled>Results</button>
+        </nav>
+
+        <!-- Setup: the still frame and the drawing tool -->
+        <section id="ped-view-setup" class="ped-view is-active" role="tabpanel">
+          <div id="ped-draw-bar" class="ped-drawbar">Choose a video to begin.</div>
+          <div id="ped-canvas-wrap" class="ped-canvas-wrap">
+            <canvas id="ped-canvas"></canvas>
+            <div id="ped-canvas-empty" class="ped-empty">
+              <span class="material-icons-round">videocam</span>
+              <p>The first frame of your footage appears here for outlining floors.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Live: annotated feed, counters and the floor plans -->
+        <section id="ped-view-live" class="ped-view" role="tabpanel">
+          <div class="ped-live-top">
+            <div class="ped-feed">
+              <div class="ped-feed__bar">
+                <span id="ped-live-badge" class="ped-badge">Idle</span>
+                <span id="ped-live-status" class="ped-feed__status">Start monitoring to see the feed.</span>
+                <span id="ped-live-clock" class="ped-feed__clock">0:00</span>
+              </div>
+              <div class="ped-feed__img">
+                <img id="ped-feed-img" alt="Live annotated camera view">
+              </div>
+              <div class="ped-progress"><span id="ped-progress-bar"></span></div>
+            </div>
+            <div class="ped-live-side">
+              <div id="ped-kpis" class="ped-kpis"></div>
+              <div class="ped-card">
+                <h3>People on each floor</h3>
+                <div id="ped-live-chart" class="ped-chart" aria-label="People on each floor over time"></div>
+              </div>
+            </div>
+          </div>
+          <div class="ped-card ped-plans-card">
+            <h3>Floor plans <span class="ped-muted">· live positions from where each person's feet are</span></h3>
+            <div id="ped-live-plans" class="ped-plans"></div>
+          </div>
+        </section>
+
+        <!-- Results: the analytics after a run -->
+        <section id="ped-view-results" class="ped-view" role="tabpanel">
+          <div id="ped-results"></div>
+        </section>
+      </main>
+    </div>
+
+    <div id="ped-tooltip" class="ped-tooltip" role="tooltip" hidden></div>
+    <div id="ped-toast" class="ped-toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="js/pedestrian/core.js"></script>
+    <script src="js/pedestrian/charts.js"></script>
+    <script src="js/pedestrian/plans.js"></script>
+    <script src="js/pedestrian/setup.js"></script>
+    <script src="js/pedestrian/live.js"></script>
+    <script src="js/pedestrian/results.js"></script>
+    <script src="js/pedestrian/app.js"></script>
+  </body>
+</html>

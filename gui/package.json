@@ -21,7 +21,8 @@
       "packagerConfig": {
         "icon": "assets/icon",
         "extraResource": [
-          "../core/engine-dist/acts-engine"
+          "../core/engine-dist/acts-engine",
+          "../pedestrian/engine"
         ]
       },
       "makers": [

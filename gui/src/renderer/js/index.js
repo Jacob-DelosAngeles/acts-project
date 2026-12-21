@@ -39,6 +39,12 @@ document.addEventListener('DOMContentLoaded', () => {
   ACTS.ui.statusSnackbar = MDCSnackbar.attachTo(
       document.querySelector('#acts-status-snackbar'));
 
+  // Pedestrian Twin opens in its own window (CCTV counting per floor).
+  MDCRipple.attachTo(document.querySelector('#acts-pedestrian-button'));
+  $('#acts-pedestrian-button').on('click', () => {
+    window.open(ACTS.pages.PEDESTRIAN_PAGE_FILE);
+  });
+
   $('#acts-animation-stop').hide();
   localStorage.setItem('run', false);
 });

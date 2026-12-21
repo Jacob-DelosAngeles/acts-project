@@ -1,0 +1,13 @@
+# CCTV footage is personal data (Data Privacy Act): never commit it.
+data/
+*.mp4
+*.mpg
+*.avi
+*.mkv
+*.mov
+
+# Run outputs and downloaded detector weights
+results/
+*.pt
+.ipynb_checkpoints/
+__pycache__/

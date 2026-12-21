@@ -20,6 +20,54 @@ contextBridge.exposeInMainWorld('actsEngine', {
   runModels: (csvText) => ipcRenderer.invoke('acts:run-models', csvText),
 });
 
+// Pedestrian Twin: the engine runs in the main process. The page asks for
+// files through dialogs and gets back paths only to hand them back here.
+contextBridge.exposeInMainWorld('actsPedestrian', {
+  /**
+   * Which Python and engine script are in use, and whether they work.
+   * @param {boolean} recheck - Re-run the engine's self-check.
+   * @return {Promise<Object>} {python, source, script, runsDir, check}.
+   */
+  status: (recheck) => ipcRenderer.invoke('ped:status', recheck),
+
+  /** @return {Promise<Object>} The new status, after picking python.exe. */
+  choosePython: () => ipcRenderer.invoke('ped:choose-python'),
+
+  /** @return {Promise<Object|null>} {path, name, bytes} or null. */
+  chooseVideo: () => ipcRenderer.invoke('ped:choose-video'),
+
+  /**
+   * @param {string} videoPath - A path chooseVideo returned.
+   * @return {Promise<Object>} {width, height, fps, frames, duration, jpg}.
+   */
+  probe: (videoPath) => ipcRenderer.invoke('ped:probe', videoPath),
+
+  /**
+   * Starts monitoring; progress arrives through onEvent.
+   * @param {Object} config - Video, floors, zones, lines and settings.
+   * @return {Promise<Object>} {outDir}.
+   */
+  start: (config) => ipcRenderer.invoke('ped:start', config),
+
+  /** @return {Promise<void>} Stops early; the analytics still run. */
+  stop: () => ipcRenderer.invoke('ped:stop'),
+
+  /**
+   * Opens a run's output folder or file in the system's default app.
+   * @param {string} target - A path inside the runs folder.
+   * @return {Promise<string>} Empty on success, else the error text.
+   */
+  openPath: (target) => ipcRenderer.invoke('ped:open-path', target),
+
+  /**
+   * Receives the engine's events: started, tick, status, done, error, exit.
+   * @param {Function} callback - Called with each event object.
+   */
+  onEvent: (callback) => {
+    ipcRenderer.on('ped:event', (event, payload) => callback(payload));
+  },
+});
+
 // Sign-in runs in the main process; the renderer only learns who is signed
 // in. The session file and the sign-in code never cross this bridge.
 contextBridge.exposeInMainWorld('actsAuth', {
